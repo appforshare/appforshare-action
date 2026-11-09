@@ -48,6 +48,10 @@ inputs:
     description: 'Fail the step when the store readiness check is "blocked", or "review" (also fails on blocked). The build is still uploaded.'
     required: false
     default: ''
+  check:
+    description: 'true: check the build on the runner first (store readiness, install problems, Security scan counts; nothing is sent) and fail the step before anything is uploaded when the result is blocked, or review with fail-on review.'
+    required: false
+    default: 'false'
   pr-comment:
     description: 'Put the install links, QR codes, store readiness and channel into one comment on the pull request, updated on each run (Pro and Team). Needs "permissions: pull-requests: write" on the job.'
     required: false
@@ -82,9 +86,25 @@ outputs:
   pr-comment-url:
     description: Link to the pull request comment, with pr-comment
     value: ${{ steps.upload.outputs.pr_comment_url }}
+  check:
+    description: 'Result of the check before upload (ready, review or blocked), with check: true'
+    value: ${{ steps.check.outputs.check }}
 runs:
   using: composite
   steps:
+    - id: check
+      if: ${{ inputs.check == 'true' }}
+      shell: bash
+      env:
+        APPFORSHARE_TOKEN: ${{ inputs.token }}
+        APPFORSHARE_API: ${{ inputs.api-url }}
+        AFS_FILE: ${{ inputs.file }}
+        AFS_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        args=(check)
+        if [ -n "$AFS_FILE" ]; then args+=("$AFS_FILE"); fi
+        if [ -n "$AFS_FAIL_ON" ]; then args+=(--fail-on "$AFS_FAIL_ON"); fi
+        npx --yes 'appforshare@^1.23.0' "${args[@]}"
     - id: upload
       shell: bash
       env:

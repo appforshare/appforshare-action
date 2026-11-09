@@ -70,6 +70,7 @@ your own keystore if you added one under Settings, Android .aab uploads.
 | `email` | no | Email the install link to up to 5 addresses when it is ready, comma separated (Pro and Team). |
 | `password` | no | Protect the install link with a password (4 to 128 characters). Pass it from a secret. |
 | `fail-on` | no | `blocked`, or `review` (also fails on blocked): fail the step on the store readiness check. The build stays uploaded and its link works. |
+| `check` | no | `true`: check the build on the runner before the upload (store readiness, why a phone would refuse it, Security scan counts; the file is not sent for this) and fail the step without uploading when the result is `blocked`, or `review` with `fail-on: review`. Output `check`. |
 | `pr-comment` | no | `true`: one comment on the pull request with install links, QR codes, store readiness and channel, updated on each run. Needs `pull-requests: write`. |
 | `github-token` | no | Token for the pull request comment, default the workflow token |
 | `api-url` | no | API origin, default `https://appforshare.io` |
@@ -83,6 +84,7 @@ your own keystore if you added one under Settings, Android .aab uploads.
 | `ios-url` | Install link of the iOS build, when one run sent both platforms |
 | `android-url` | Install link of the Android build, when one run sent both platforms |
 | `pr-comment-url` | Link to the pull request comment, with `pr-comment` |
+| `check` | Result of the check before upload (`ready`, `review` or `blocked`), with `check: true` |
 
 The store readiness check is guidance about current App Store and Google Play rules, not a promise of approval.
 More examples: https://appforshare.io/docs/ci
