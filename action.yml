@@ -60,6 +60,10 @@ inputs:
     description: 'For pull requests: put the build into a channel pr-<number> (title "PR #N: title") with a stable link, shown in the pull request comment and as a GitHub Deployment in the "appforshare" environment. When the pull request closes (run the workflow on "closed" too), the channel is deleted and nothing is uploaded; the builds stay (Pro and Team). Needs "permissions: deployments: write" for the deployment.'
     required: false
     default: 'false'
+  tags:
+    description: 'Build tags, comma separated, up to 10 (qa, ring-pilot). Channels that follow a tag take the build. The commit, branch, git tag and run link of the workflow are sent on their own (Pro and Team).'
+    required: false
+    default: ''
   github-token:
     description: 'Token used for the pull request comment. The default is the workflow token.'
     required: false
@@ -137,7 +141,9 @@ runs:
         AFS_PASSWORD: ${{ inputs.password }}
         AFS_PR_COMMENT: ${{ inputs.pr-comment }}
         AFS_PR_CHANNEL: ${{ inputs.pr-channel }}
+        AFS_TAGS: ${{ inputs.tags }}
         AFS_GITHUB_TOKEN: ${{ inputs.github-token }}
+        APPFORSHARE_SENT_BY: github-action
       run: |
         cli='appforshare@^1.11.0'
         args=(upload)
@@ -160,5 +166,9 @@ runs:
           args+=(--pr-channel)
           export GITHUB_TOKEN="$AFS_GITHUB_TOKEN"
           cli='appforshare@^1.31.0'
+        fi
+        if [ -n "$AFS_TAGS" ]; then
+          args+=(--tag "$AFS_TAGS")
+          cli='appforshare@^1.32.0'
         fi
         npx --yes "$cli" "${args[@]}"
