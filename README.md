@@ -51,6 +51,36 @@ jobs:
           pr-comment: true
 ```
 
+A channel per pull request: with `pr-channel: true` the build goes into a channel named `pr-<number>` with its own
+stable link and QR code (titled "PR #12: your title" on the channel page). Each push puts the new build into the same
+channel, so reviewers keep one link. The pull request comment shows the channel, and a GitHub Deployment in the
+`appforshare` environment points at it. Run the workflow on `closed` too: then the action deletes the channel and
+uploads nothing (the builds stay and follow your clean up rule). Pro keeps up to 50 pull request channels and Team up
+to 200; past that, the one with the oldest build is deleted first.
+
+```yaml
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      deployments: write
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event.action != 'closed'
+      # ... build the app, also with: if: github.event.action != 'closed' ...
+      - uses: appforshare/appforshare-action@v1
+        with:
+          file: app/build/outputs/apk/release/app-release.apk
+          token: ${{ secrets.APPFORSHARE_TOKEN }}
+          pr-comment: true
+          pr-channel: true
+```
+
 Needs a Pro or Team plan. Create the token in your AppForShare dashboard under Settings, API tokens, and store it
 as a repository secret. The runner needs Node 18 or newer (GitHub hosted runners have it).
 
@@ -72,7 +102,8 @@ your own keystore if you added one under Settings, Android .aab uploads.
 | `fail-on` | no | `blocked`, or `review` (also fails on blocked): fail the step on the store readiness check. The build stays uploaded and its link works. |
 | `check` | no | `true`: check the build on the runner before the upload (store readiness, why a phone would refuse it, Security scan counts; the file is not sent for this) and fail the step without uploading when the result is `blocked`, or `review` with `fail-on: review`. Output `check`. |
 | `pr-comment` | no | `true`: one comment on the pull request with install links, QR codes, store readiness and channel, updated on each run. Needs `pull-requests: write`. |
-| `github-token` | no | Token for the pull request comment, default the workflow token |
+| `pr-channel` | no | `true`: the build goes into the channel `pr-<number>` of the pull request, with a GitHub Deployment; on `closed` the channel is deleted and nothing is uploaded (Pro and Team). Needs `deployments: write` for the deployment. |
+| `github-token` | no | Token for the pull request comment and deployment, default the workflow token |
 | `api-url` | no | API origin, default `https://appforshare.io` |
 
 | Output | |
